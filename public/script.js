@@ -2,6 +2,34 @@ const form = document.getElementById('chat-form');
 const input = document.getElementById('user-input');
 const chatBox = document.getElementById('chat-box');
 
+// Inject CSS styles
+const style = document.createElement('style');
+style.textContent = `
+  #chat-box {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 10px;
+  }
+  .message {
+    max-width: 80%;
+    padding: 10px;
+    border-radius: 15px;
+    line-height: 1.5;
+  }
+  .user {
+    align-self: flex-end;
+    background-color: #FF0000; /* Merah */
+    color: white;
+  }
+  .model {
+    align-self: flex-start;
+    background-color: #800080; /* Ungu */
+    color: white;
+  }
+`;
+document.head.appendChild(style);
+
 let conversationHistory = [];
 
 form.addEventListener('submit', async function (e) {
@@ -27,7 +55,7 @@ form.addEventListener('submit', async function (e) {
     const data = await response.json();
 
     if (response.ok && data.result) {
-      botMessageDiv.textContent = data.result;
+      botMessageDiv.innerHTML = formatText(data.result);
       conversationHistory.push({ role: 'model', text: data.result });
     } else {
       botMessageDiv.textContent = 'Sorry, no response received.';
@@ -41,8 +69,22 @@ form.addEventListener('submit', async function (e) {
 function appendMessage(sender, text) {
   const msg = document.createElement('div');
   msg.classList.add('message', sender);
-  msg.textContent = text;
+  if (sender === 'model') {
+    msg.innerHTML = formatText(text);
+  } else {
+    msg.textContent = text;
+  }
   chatBox.appendChild(msg);
   chatBox.scrollTop = chatBox.scrollHeight;
   return msg;
+}
+
+function formatText(text) {
+  return text
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+    .replace(/^### (.*$)/gim, '<b>$1</b>')
+    .replace(/^## (.*$)/gim, '<b>$1</b>')
+    .replace(/^\s*[\*\-]\s/gm, '<br>&bull; ')
+    .replace(/\n/g, '<br>');
 }
